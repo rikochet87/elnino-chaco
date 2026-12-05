@@ -11,12 +11,49 @@
   let lugarPronostico = null, interaccion = 0;
   let datos, indice, mapa, actual, tabActiva = horizonte === "dias" ? "precipitacion" : "lluvia";
 
+  const tx = (es, en) => I.idioma === "es" ? es : en;
+
+  // Nivel con medidor de 5 pasos: el mismo formato en todas las tarjetas
   function nivelHTML(modulo, d, rotulo) {
     const m = S.MODULOS[modulo];
-    const c = m.clases[m.clase(d)];
+    const k = m.clase(d), c = m.clases[k];
     const oscuro = ["#9E3A1A", "#D4793A"].includes(c.color);
-    return `<span class="nivel-color" style="background:${c.color}"></span>` +
-      `<span class="nivel-texto"><small>${rotulo}</small><strong style="color:${oscuro ? "#7A2C13" : "#1B232C"}">${c.texto}</strong></span>`;
+    const extremos = modulo === "lluvia" ? [tx("Menos lluvia", "Less rain"), tx("Más lluvia", "More rain")] : [tx("Bajo", "Low"), tx("Alto", "High")];
+    const pasos = m.clases.map((cl, i) => `<i class="${i === k ? "actual" : ""}" style="background:${cl.color}"></i>`).join("");
+    return `<span class="nivel-texto"><small>${rotulo}</small><strong style="color:${oscuro ? "#7A2C13" : "#1B232C"}">${c.texto}</strong></span>` +
+      `<span class="medidor" role="img" aria-label="${tx(`Nivel ${k + 1} de ${m.clases.length}`, `Level ${k + 1} of ${m.clases.length}`)}">${pasos}</span>` +
+      `<span class="medidor-extremos" aria-hidden="true"><span>${extremos[0]}</span><span>${extremos[1]}</span></span>`;
+  }
+
+  const banda = (k) => (k >= 3 ? 2 : k === 2 ? 1 : 0);
+  const TEXTOS_NIVEL = {
+    dengue: [
+      () => tx("Las condiciones son menos favorables que en otras zonas, pero el mosquito puede aparecer igual.", "Conditions are less favorable than elsewhere, but the mosquito can still appear."),
+      () => tx("Condiciones intermedias para el mosquito. Conviene eliminar criaderos igual.", "Intermediate conditions for the mosquito. It is still worth removing breeding sites."),
+      () => tx("Este verano el clima favorece mucho al mosquito. Revisá tu casa y el patio cada semana.", "This summer's weather strongly favors the mosquito. Check your home and yard every week."),
+    ],
+    calor: [
+      () => tx("Menos calor húmedo que en otras zonas de la provincia.", "Less humid heat than other parts of the province."),
+      () => tx("Habrá días de calor húmedo, en niveles intermedios para la provincia.", "Expect some humid-heat days, at intermediate levels for the province."),
+      () => tx("Se esperan muchos días de calor húmedo y noches que no refrescan. Cuidá a personas mayores y bebés.", "Expect many humid-heat days and warm nights. Look after older people and babies."),
+    ],
+  };
+
+  // Lo que conviene vigilar: indicadores en los dos niveles más altos
+  function destacados(d, depto) {
+    $("verano-resumen-titulo").textContent = tx(`Lo más importante en ${depto} este verano`, `What matters most in ${depto} this summer`);
+    const M = S.MODULOS;
+    const items = [
+      ["lluvia", tx("Lluvia", "Rain"), tx("Limpiá canaletas y desagües antes de diciembre.", "Clear gutters and drains before December.")],
+      ["anegamiento", tx("Caminos rurales", "Rural roads"), tx("Tené reservas por si se corta el camino.", "Keep supplies in case roads are cut.")],
+      ["dengue", tx("Dengue", "Dengue"), tx("Vaciá y tapá todo lo que junte agua.", "Empty and cover anything that holds water.")],
+      ["calor", tx("Calor húmedo", "Humid heat"), tx("Tomá agua seguido y evitá el sol fuerte.", "Drink water often and avoid strong sun.")],
+    ].map(([mod, nombre, accion]) => ({ mod, nombre, accion, k: M[mod].clase(d), c: M[mod].clases[M[mod].clase(d)] }))
+      .filter((x) => x.k >= 3).sort((a, b) => b.k - a.k);
+    $("verano-destacados").innerHTML = items.length
+      ? items.map((x) => `<li><i style="background:${x.c.color}"></i><span><strong>${x.nombre}:</strong> ${x.c.texto.toLowerCase()}<small>${x.accion}</small></span></li>`).join("")
+      : `<li class="sin-destacados"><span>${tx("Ningún indicador está en niveles altos comparado con el resto de la provincia.", "No indicator is at high levels compared with the rest of the province.")}</span></li>`;
+    if (items.length) $("verano-destacados").insertAdjacentHTML("beforeend", `<li class="destacados-pie"><a href="#prepararse">${tx("Ver todos los consejos ↓", "See all tips ↓")}</a></li>`);
   }
 
   function textoCaminos(cat) {
@@ -38,11 +75,15 @@
     if (mapa.mapa.getSource("punto-pronostico")) mapa.mapa.getSource("punto-pronostico").setData({type:"Feature",properties:{},geometry:{type:"Point",coordinates:lugarPronostico.centro}});
 
     $("titulo-zona").textContent = T("zona.titulo", p.cabecera, p.nombre);
-    $("linea-nino").innerHTML = T("zona.nino", S.pct(e.prob_nino), ` <span class="etiqueta-demo">${T("demo.dato")}</span>`);
+    rotularLugar(p.nombre);
+    $("linea-nino").innerHTML = T("zona.nino", S.pct(e.prob_nino), `<span class="etiqueta-demo">${T("demo.dato")}</span>`);
 
     // Lluvia
     const l = d.lluvia;
-    $("lluvia-titular").textContent = S.MODULOS.lluvia.clases[S.MODULOS.lluvia.clase(d)].texto;
+    $("lluvia-nivel").innerHTML = nivelHTML("lluvia", d, tx("Lluvia del verano", "Summer rainfall"));
+    const anomPron = typeof l.anom_pronostico_pct === "number" ? l.anom_pronostico_pct : null;
+    $("lluvia-cifra").hidden = anomPron === null;
+    if (anomPron !== null) $("lluvia-cifra").innerHTML = `<strong>${anomPron >= 0 ? "+" : "−"}${Math.abs(anomPron)} %</strong><span>${tx(`de lluvia respecto de lo normal (${l.normal_mm} mm)`, `rain compared with normal (${l.normal_mm} mm)`)}</span>`;
     const dosCat = l.prob_normal === null || l.prob_normal === undefined;
     const cats = dosCat
       ? [[T("lluvia.mas"), l.prob_superior], [T("lluvia.menos"), l.prob_inferior]]
@@ -67,14 +108,16 @@
     caja.innerHTML = cats.map(([t, v]) => `<div class="${v === mayor ? "destacado" : ""}">${t}<span>${S.pct(v)}</span></div>`).join("");
     caja.hidden = dosCat; // con dos categorías, los 51 puntos ya muestran la proporción
     const masMenos = (v) => T("lluvia.masmenos", v);
-    const pron = typeof l.anom_pronostico_pct === "number" ? T("lluvia.pron", masMenos(l.anom_pronostico_pct)) : "";
-    $("lluvia-texto").innerHTML = T("lluvia.texto", l.normal_mm, I.trimestreTexto(e), pron, masMenos(l.anom_nino_pct));
+    $("lluvia-texto").innerHTML = tx(`En los veranos con El Niño de años anteriores llovió en promedio <strong>${masMenos(l.anom_nino_pct)}</strong> que lo normal.`, `In past El Niño summers it rained <strong>${masMenos(l.anom_nino_pct)}</strong> than normal on average.`);
 
     // Caminos, dengue y calor
     $("caminos-nivel").innerHTML = nivelHTML("anegamiento", d, T("rot.caminos"));
     $("caminos-texto").textContent = textoCaminos(d.anegamiento.categoria);
     $("dengue-nivel").innerHTML = nivelHTML("dengue", d, T("rot.dengue"));
     $("calor-nivel").innerHTML = nivelHTML("calor", d, T("rot.calor"));
+    $("dengue-texto").textContent = TEXTOS_NIVEL.dengue[banda(S.MODULOS.dengue.clase(d))]();
+    $("calor-texto").textContent = TEXTOS_NIVEL.calor[banda(S.MODULOS.calor.clase(d))]();
+    destacados(d, p.nombre);
 
     // Agua observada
     const a = d.agua_obs;
@@ -95,17 +138,28 @@
     else url.searchParams.delete("localidad");
     history.replaceState(null, "", url);
     if (desplazar) {
-      // desde el buscador o la ubicación: se muestra en el mapa, con su ficha emergente
+      // desde el buscador o la ubicación: en "próximos días" se va directo al pronóstico;
+      // en "verano", al mapa con su ficha emergente
       abrirEmergente(id);
-      $("mapa-contenedor").scrollIntoView({ behavior: "smooth", block: "center" });
+      if (horizonte === "dias") $("resumen").scrollIntoView({ behavior: "smooth", block: "start" });
+      else $("mapa-contenedor").scrollIntoView({ behavior: "smooth", block: "center" });
     }
+  }
+
+  // Indica sobre el mapa qué lugar se está mostrando
+  function rotularLugar(depto) {
+    const es = I.idioma === "es", lp = lugarPronostico;
+    if (!lp) return;
+    const lugar = horizonte === "dias" ? (lp.dispositivo ? (es ? "Tu ubicación" : "Your location") : lp.cabecera) + (depto ? ` · ${depto}` : "") : depto;
+    $("visor-lugar").innerHTML = `<span>${es ? "Mostrando" : "Showing"}:</span> <strong></strong>`;
+    $("visor-lugar").querySelector("strong").textContent = lugar;
   }
 
   // Ficha emergente del departamento, sobre el mapa
   let emergente = null;
   function htmlEmergente(id) {
     const p = datos.porId[id], d = datos.emision.departamentos[id];
-    if (tabActiva === "precipitacion") return `<div class="pop"><div class="pop-cab"><strong>${p.nombre}</strong></div><p>${window.PrecipitacionMapa.descripcion(lugarPronostico.centro)}</p><p>${I.idioma === "es" ? "Estimación regional; la ficha consulta las coordenadas elegidas." : "Regional estimate; the detail queries the selected coordinates."}</p><div class="pop-pie"><button type="button" data-ficha>${T("pop.ficha")}</button></div></div>`;
+    if (tabActiva === "precipitacion") return `<div class="pop"><div class="pop-cab"><strong>${lugarPronostico.dispositivo ? (I.idioma === "es" ? "Tu ubicación" : "Your location") : lugarPronostico.cabecera}</strong><span>${p.nombre}</span></div><p>${window.PrecipitacionMapa.descripcion(lugarPronostico.centro)}</p><div class="pop-pie"><button type="button" data-ficha>${I.idioma === "es" ? "Ver los 7 días ↓" : "See all 7 days ↓"}</button></div></div>`;
     const M = S.MODULOS;
     const fila = (modulo, rotulo, valor, extra) => {
       const m = M[modulo], c = m.clases[m.clase(d)];
@@ -252,6 +306,7 @@
         url.searchParams.delete("localidad");
         history.replaceState(null, "", url);
         $("mensaje").textContent = I.idioma === "es" ? "Pronóstico para tu ubicación. El mapa estacional cubre Chaco." : "Forecast for your location. The seasonal map covers Chaco.";
+        rotularLugar("");
       }
     }, () => {
       if (turno === interaccion) $("mensaje").textContent = T("ubic.error");
@@ -267,10 +322,11 @@
   }
 
   function armarCompartir() {
-    $("compartir").addEventListener("click", async () => {
+    document.querySelectorAll("[data-compartir]").forEach((boton) => boton.addEventListener("click", async () => {
       const p = datos.porId[actual], d = datos.emision.departamentos[actual];
       const url = location.href;
-      const texto = horizonte === "dias" ? (I.idioma === "es" ? "Pronóstico de lluvia y tormentas para los próximos 7 días en mi zona." : "Rain and thunderstorm forecast for the next 7 days in my area.") : T("compartir.texto", p.cabecera, p.nombre, I.trimestreTexto(datos.emision),
+      const lugar = lugarPronostico && !lugarPronostico.dispositivo ? lugarPronostico.cabecera : p.nombre;
+      const texto = horizonte === "dias" ? (I.idioma === "es" ? `Pronóstico de lluvia y tormentas para los próximos 7 días en ${lugar}.` : `Rain and thunderstorm forecast for the next 7 days in ${lugar}.`) : T("compartir.texto", p.cabecera, p.nombre, I.trimestreTexto(datos.emision),
         S.MODULOS.lluvia.clases[S.MODULOS.lluvia.clase(d)].texto.toLowerCase(),
         S.MODULOS.anegamiento.clases[d.anegamiento.categoria - 1].texto.toLowerCase()) + " " +
         T(datos.emision.demo ? "compartir.demo" : "compartir.real");
@@ -279,7 +335,7 @@
       } else {
         window.open("https://wa.me/?text=" + encodeURIComponent(texto + " " + url), "_blank", "noopener");
       }
-    });
+    }));
   }
 
   function cambiarHorizonte(nuevo, tab) {
@@ -298,10 +354,12 @@
     document.body.dataset.horizonte = horizonte;
     document.querySelectorAll("[data-horizonte-btn]").forEach(b => b.setAttribute("aria-pressed", b.dataset.horizonteBtn === horizonte));
     $("titulo-explorador").textContent = dias ? (es ? "¿Va a llover en tu localidad?" : "Will it rain in your town?") : (es ? "¿Qué se espera para este verano?" : "What is expected this summer?");
-    $("intro-horizonte").textContent = dias ? (es ? "Buscá una localidad o usá tu ubicación. Consultá cuánto puede llover y en qué días." : "Search for a town or use your location. See how much rain is expected and on which days.") : (es ? "Elegí un departamento para consultar las tendencias de lluvia, caminos, dengue y calor." : "Choose a department for December–February trends in rainfall, rural roads, dengue suitability and heat.");
+    $("intro-horizonte").textContent = dias ? (es ? "Pronóstico día por día para tu localidad. Buscala, usá tu ubicación o tocá el mapa." : "Day-by-day forecast for your town. Search for it, use your location or tap the map.") : (es ? "Tendencias para todo el verano (diciembre a febrero) por departamento: lluvia, caminos, dengue y calor. No dice qué día va a llover." : "Trends for the whole summer (December–February) by department: rain, roads, dengue and heat. It does not say which day it will rain.");
     $("visor-sobre").textContent = dias ? (es ? "Próximos 7 días · por localidad" : "Next 7 days · by town") : (es ? "Diciembre a febrero · por departamento" : "December–February · by department");
     $("titulo-visor").textContent = dias ? (es ? "Mapa de precipitación" : "Precipitation map") : (es ? "Tendencias del verano" : "Summer outlook");
-    $("alcance-horizonte").textContent = dias ? (es ? "Pronóstico local · 7 días. Elegí un día y una cantidad en el mapa para explorar la lluvia." : "Local forecast · 7 days. Choose a day and an amount on the map to explore rainfall.") : (es ? "Tendencia estacional · diciembre a febrero. No indica qué día lloverá. Agua observada muestra el mes pasado." : "Seasonal outlook · December–February. It does not predict which day it will rain. Observed water describes the past month.");
+    $("nav-zona").textContent = dias ? (es ? "Mi pronóstico" : "My forecast") : (es ? "Mi zona" : "My area");
+    $("enlace-ficha").textContent = dias ? (es ? "Ver pronóstico de 7 días ↓" : "See 7-day forecast ↓") : (es ? "Ver ficha del verano ↓" : "See summer summary ↓");
+    if (actual) rotularLugar(datos.porId[actual].nombre);
     document.querySelectorAll(".js-trimestre").forEach((n) => { n.textContent = I.trimestreTexto(e); });
     $("franja-emision").textContent = dias ? (es ? "Pronóstico local · próximos 7 días · hora argentina" : "Local forecast · next 7 days · Argentina time") : T("franja", S.mesLargo(e.emision + "-01"), S.mesLargo(e.proxima_emision + "-01"));
   }

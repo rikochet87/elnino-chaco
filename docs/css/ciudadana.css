@@ -23,8 +23,10 @@
   display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 6px;
   border: 0; border-radius: 6px; background: transparent; text-align: center; color: #365066; box-shadow: none;
 }
-.pagina-ciudadana .selector-horizonte strong { font-size: 13px; }
-.pagina-ciudadana .selector-horizonte span { display: none; }
+.pagina-ciudadana .selector-horizonte button { flex-direction: column; gap: 3px; min-height: 60px; cursor: pointer; }
+.pagina-ciudadana .selector-horizonte strong { font-size: 14px; }
+.pagina-ciudadana .selector-horizonte span { display: block; font-size: 11px; line-height: 1.35; opacity: .8; }
+.pagina-ciudadana .selector-horizonte [aria-pressed="false"]:hover { background: #fff; }
 .pagina-ciudadana .selector-horizonte [aria-pressed="true"] { background: #13293f; color: #fff; box-shadow: 0 2px 4px #13293f15; }
 .pagina-ciudadana .explorador .buscador { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .pagina-ciudadana .campo { min-height: 48px; border-radius: 8px; font-size: 15px; border-color: #bdcbd8; }
@@ -33,7 +35,6 @@
 .pagina-ciudadana .privacidad-ubicacion { font-size: 12px; line-height: 1.6; color: #66798b; }
 .pagina-ciudadana .privacidad-ubicacion summary { cursor: pointer; }
 .pagina-ciudadana .privacidad-ubicacion p { margin: 8px 0 0; }
-.pagina-ciudadana .alcance-horizonte { padding: 12px; border: 0; border-radius: 8px; background: #f2f6fa; color: #526575; font-size: 12px; }
 .pagina-ciudadana .explorador-sub { color: #66798b; font-size: 12px; }
 .pagina-ciudadana .temas { display: flex; flex-wrap: wrap; padding: 0; gap: 6px; overflow: visible; }
 .pagina-ciudadana .temas .tab { min-height: 38px; font-size: 12px; padding: 8px 10px; }
@@ -102,12 +103,13 @@
 @media (prefers-reduced-motion: reduce) {
   .pagina-ciudadana { scroll-behavior: auto; }
 }
-.pagina-ciudadana .nav-datos { display: none; }
 .pagina-ciudadana .detalle-pronostico { min-height: 42px; margin: 10px 0; font-size: 13px; }
-.pagina-ciudadana .pronostico:not(.detalle-activo) #pronostico-tabla th:nth-child(n+5),
-.pagina-ciudadana .pronostico:not(.detalle-activo) #pronostico-tabla td:nth-child(n+5),
+/* Vista simple: tarjetas. La tabla completa, las horas y las notas técnicas quedan en "detalle". */
+.pagina-ciudadana .pronostico:not(.detalle-activo) #pronostico-tabla,
+.pagina-ciudadana .pronostico:not(.detalle-activo) #horas-detalle,
 .pagina-ciudadana .pronostico:not(.detalle-activo) .lectura-pronostico,
-.pagina-ciudadana .pronostico:not(.detalle-activo) #ensamble-estado { display: none; }
+.pagina-ciudadana .pronostico:not(.detalle-activo) #ensamble-estado,
+.pagina-ciudadana .pronostico:not(.detalle-activo) #pronostico-nota { display: none !important; }
 @media (max-width: 760px) {
   .pagina-ciudadana .cabecera .contenedor { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; padding-top: 12px; padding-bottom: 8px; }
   .pagina-ciudadana .marca { grid-column: 1; grid-row: 1; gap: 8px; min-width: 0; }
@@ -119,7 +121,6 @@
   .pagina-ciudadana .idioma button { min-width: 38px; padding: 0 8px; }
   .pagina-ciudadana .nav { grid-column: 1 / -1; grid-row: 2; gap: 4px; justify-content: space-between; font-size: 12px; }
   .pagina-ciudadana .nav a { display: inline-flex; align-items: center; justify-content: center; padding: 4px; min-width: 44px; min-height: 44px; }
-  .pagina-ciudadana .pronostico:not(.detalle-activo) #pronostico-tabla td:nth-child(4) { grid-column: 1 / -1; }
   .pagina-ciudadana .detalle-pronostico { width: 100%; font-size: 12px; padding: 10px; }
 }
 
@@ -147,3 +148,91 @@
   .pagina-ciudadana #precipitacion-umbral { height: 44px; }
   .pagina-ciudadana .reiniciar-umbral { min-height: 44px; }
 }
+
+/* Lugar que muestra el mapa */
+.pagina-ciudadana .visor-lugar { margin: 6px 0 0; font-size: 13px; color: #365066; }
+.pagina-ciudadana .visor-lugar:empty { display: none; }
+.pagina-ciudadana .visor-lugar span { color: #66798b; }
+.pagina-ciudadana .visor-lugar strong { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #e8f0f7; color: #13293f; font-weight: 600; }
+
+/* Opciones avanzadas del mapa, plegadas */
+.pagina-ciudadana .mas-opciones { width: 100%; font-size: 13px; }
+.pagina-ciudadana .mas-opciones > summary { cursor: pointer; color: #24577e; font-weight: 500; min-height: 32px; display: flex; align-items: center; }
+.pagina-ciudadana .mas-opciones[open] > summary { margin-bottom: 8px; }
+
+/* Cabecera del pronóstico */
+.pagina-ciudadana .pronostico-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.pagina-ciudadana .pronostico-sobre { margin: 0 0 4px; font-size: 13px; color: #66798b; font-weight: 500; }
+.pagina-ciudadana .pronostico #pronostico-zona { margin: 0; font-size: 24px; font-weight: 600; color: #13293f; letter-spacing: -.3px; }
+.pagina-ciudadana .boton-compartir { flex: none; min-height: 40px; padding: 0 14px; font-size: 13px; }
+.pagina-ciudadana .seccion-titulo .boton-compartir { margin-left: auto; }
+.pagina-ciudadana .pronostico-resumen { margin: 4px 0 0; font-size: 15px; color: #1b232c; }
+.pagina-ciudadana .pronostico-resumen:empty { display: none; }
+.pagina-ciudadana .pronostico-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 10px 0 4px; }
+.pagina-ciudadana .pronostico-pie #pronostico-estado { margin: 0; }
+.pagina-ciudadana .enlace-boton { border: 0; background: none; padding: 4px 0; min-height: 32px; color: #24577e; font: inherit; font-size: 12px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* Tarjetas por día */
+.pagina-ciudadana .dias-tarjetas { list-style: none; margin: 18px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.pagina-ciudadana .dias-tarjetas:empty { display: none; }
+.pagina-ciudadana .dia-tarjeta {
+  width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 12px 8px; border: 1px solid #dde5ed; border-radius: 12px; background: #fff; color: #1b232c;
+  font: inherit; text-align: center; cursor: pointer; transition: border-color .15s, box-shadow .15s;
+}
+.pagina-ciudadana .dia-tarjeta:hover { border-color: #9fb3c6; }
+.pagina-ciudadana .dia-tarjeta:focus-visible { outline: 3px solid #4c92cf; outline-offset: 2px; }
+.pagina-ciudadana .dia-tarjeta[aria-pressed="true"] { border: 2px solid #13293f; padding: 11px 7px; box-shadow: 0 3px 10px #13293f1f; }
+.pagina-ciudadana .dia-tarjeta.es-tormenta { background: #fff8eb; border-color: #f0d49c; }
+.pagina-ciudadana .dia-tarjeta.es-tormenta[aria-pressed="true"] { border-color: #13293f; }
+.pagina-ciudadana .dt-dia { font-size: 14px; font-weight: 600; text-transform: capitalize; }
+.pagina-ciudadana .dt-fecha { font-size: 11px; color: #66798b; }
+.pagina-ciudadana .dt-icono svg { width: 40px; height: 40px; display: block; margin: 2px 0; }
+.pagina-ciudadana .dt-cond { font-size: 12px; color: #526575; line-height: 1.25; min-height: 2.5em; display: flex; align-items: center; }
+.pagina-ciudadana .dt-mm { font-size: 20px; font-weight: 700; color: #13293f; font-variant-numeric: tabular-nums; }
+.pagina-ciudadana .es-fuerte .dt-mm { color: #1f5f99; }
+.pagina-ciudadana .dt-prob { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: #365066; font-variant-numeric: tabular-nums; }
+.pagina-ciudadana .dt-barra { width: 80%; height: 5px; border-radius: 3px; background: #e5ecf2; overflow: hidden; }
+.pagina-ciudadana .dt-barra i { display: block; height: 100%; background: #2c7fb8; border-radius: 3px; }
+.pagina-ciudadana .leyenda-tarjetas { margin: 0; font-size: 12px; color: #66798b; }
+
+@media (max-width: 1050px) {
+  .pagina-ciudadana .dias-tarjetas { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; margin-left: -4px; margin-right: -4px; padding-left: 4px; padding-right: 4px; }
+  .pagina-ciudadana .dias-tarjetas li { flex: 0 0 116px; scroll-snap-align: start; }
+}
+@media (max-width: 760px) {
+  .pagina-ciudadana .selector-horizonte button { min-height: 64px; }
+  .pagina-ciudadana .pronostico #pronostico-zona { font-size: 20px; }
+  .pagina-ciudadana .pronostico-cab { flex-wrap: wrap; }
+  .pagina-ciudadana .dias-tarjetas li { flex-basis: 104px; }
+  .pagina-ciudadana .dt-mm { font-size: 18px; }
+  .pagina-ciudadana .pronostico .detalle-pronostico { width: 100%; }
+}
+
+/* ---------- Ficha de verano ---------- */
+.pagina-ciudadana .verano-resumen { margin: 18px 0 14px; padding: 18px 20px; border-left: 4px solid #13293f; }
+.pagina-ciudadana .verano-resumen h3 { margin: 0 0 12px; font-size: 17px; font-weight: 600; color: #13293f; }
+.pagina-ciudadana .destacados { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 20px; }
+.pagina-ciudadana .destacados li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.4; }
+.pagina-ciudadana .destacados li > i { flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 50%; box-shadow: 0 0 0 1px #13293f22; }
+.pagina-ciudadana .destacados small { display: block; margin-top: 2px; font-size: 13px; color: #526575; }
+.pagina-ciudadana .destacados .destacados-pie { grid-column: 1 / -1; font-size: 13px; font-weight: 600; }
+.pagina-ciudadana .destacados .sin-destacados { color: #365066; }
+
+/* Nivel + medidor de 5 pasos, igual en todas las tarjetas */
+.pagina-ciudadana .tarjeta .nivel { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; }
+.pagina-ciudadana .tarjeta .nivel-texto { padding: 0; }
+.pagina-ciudadana .tarjeta .nivel-texto small { font-size: 12px; color: #66798b; }
+.pagina-ciudadana .tarjeta .nivel-texto strong { font-size: 20px; line-height: 1.25; }
+.pagina-ciudadana .medidor { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.pagina-ciudadana .medidor i { height: 8px; border-radius: 2px; opacity: .45; }
+.pagina-ciudadana .medidor i.actual { opacity: 1; height: 12px; margin-top: -2px; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #13293f; }
+.pagina-ciudadana .medidor-extremos { display: flex; justify-content: space-between; margin-top: -3px; font-size: 11px; color: #66798b; }
+
+.pagina-ciudadana .lluvia-cifra { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.pagina-ciudadana .lluvia-cifra strong { font-size: 30px; font-weight: 700; color: #1f4e79; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.pagina-ciudadana .lluvia-cifra span { font-size: 13px; color: #526575; }
+.pagina-ciudadana .lluvia-cifra[hidden] { display: none; }
+.pagina-ciudadana .tarjeta .texto-secundario { font-size: 13px; line-height: 1.5; color: #66798b; }
+.pagina-ciudadana .tarjeta-links { margin: auto 0 0 !important; padding-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.pagina-ciudadana .tarjeta-links .tarjeta-link { margin: 0; font-size: 13px; }
