@@ -208,3 +208,31 @@
   .pagina-ciudadana .dt-mm { font-size: 18px; }
   .pagina-ciudadana .pronostico .detalle-pronostico { width: 100%; }
 }
+
+/* ---------- Ficha de verano ---------- */
+.pagina-ciudadana .verano-resumen { margin: 18px 0 14px; padding: 18px 20px; border-left: 4px solid #13293f; }
+.pagina-ciudadana .verano-resumen h3 { margin: 0 0 12px; font-size: 17px; font-weight: 600; color: #13293f; }
+.pagina-ciudadana .destacados { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 20px; }
+.pagina-ciudadana .destacados li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.4; }
+.pagina-ciudadana .destacados li > i { flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 50%; box-shadow: 0 0 0 1px #13293f22; }
+.pagina-ciudadana .destacados small { display: block; margin-top: 2px; font-size: 13px; color: #526575; }
+.pagina-ciudadana .destacados .destacados-pie { grid-column: 1 / -1; font-size: 13px; font-weight: 600; }
+.pagina-ciudadana .destacados .sin-destacados { color: #365066; }
+
+/* Nivel + medidor de 5 pasos, igual en todas las tarjetas */
+.pagina-ciudadana .tarjeta .nivel { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; }
+.pagina-ciudadana .tarjeta .nivel-texto { padding: 0; }
+.pagina-ciudadana .tarjeta .nivel-texto small { font-size: 12px; color: #66798b; }
+.pagina-ciudadana .tarjeta .nivel-texto strong { font-size: 20px; line-height: 1.25; }
+.pagina-ciudadana .medidor { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.pagina-ciudadana .medidor i { height: 8px; border-radius: 2px; opacity: .45; }
+.pagina-ciudadana .medidor i.actual { opacity: 1; height: 12px; margin-top: -2px; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #13293f; }
+.pagina-ciudadana .medidor-extremos { display: flex; justify-content: space-between; margin-top: -3px; font-size: 11px; color: #66798b; }
+
+.pagina-ciudadana .lluvia-cifra { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.pagina-ciudadana .lluvia-cifra strong { font-size: 30px; font-weight: 700; color: #1f4e79; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.pagina-ciudadana .lluvia-cifra span { font-size: 13px; color: #526575; }
+.pagina-ciudadana .lluvia-cifra[hidden] { display: none; }
+.pagina-ciudadana .tarjeta .texto-secundario { font-size: 13px; line-height: 1.5; color: #66798b; }
+.pagina-ciudadana .tarjeta-links { margin: auto 0 0 !important; padding-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.pagina-ciudadana .tarjeta-links .tarjeta-link { margin: 0; font-size: 13px; }

@@ -137,6 +137,10 @@
       </article>
       <p class="linea-nino" data-horizonte="verano" id="linea-nino"></p>
 
+      <section class="panel verano-resumen" data-horizonte="verano" id="verano-resumen" aria-labelledby="verano-resumen-titulo">
+        <h3 id="verano-resumen-titulo">Lo más importante este verano</h3>
+        <ul class="destacados" id="verano-destacados"></ul>
+      </section>
       <p class="ayuda-estacional" data-horizonte="verano" data-i18n="ux.ayuda-verano">Esta ficha resume el verano completo. Los colores comparan departamentos; no indican qué día va a llover.</p>
       <div class="tarjetas" data-horizonte="verano">
         <article class="panel tarjeta">
@@ -145,10 +149,12 @@
             <h3 data-i18n="c.lluvia">Lluvia</h3>
           </div>
           <div class="tarjeta-cuerpo">
-            <p class="titular" id="lluvia-titular"></p>
+            <div class="nivel" id="lluvia-nivel"></div>
+            <p class="lluvia-cifra" id="lluvia-cifra"></p>
             <div class="miembros" id="lluvia-miembros" hidden></div>
             <div class="terciles" id="lluvia-terciles"></div>
-            <p id="lluvia-texto"></p>
+            <p class="texto-secundario" id="lluvia-texto"></p>
+            <p class="tarjeta-links"><a class="tarjeta-link" href="#mapa" data-tab="lluvia" data-i18n="c.ver-mapa">Ver en el mapa</a></p>
           </div>
         </article>
 
@@ -160,7 +166,7 @@
           <div class="tarjeta-cuerpo">
             <div class="nivel" id="caminos-nivel"></div>
             <p id="caminos-texto"></p>
-            <a class="tarjeta-link" href="#mapa" data-tab="anegamiento" data-i18n="c.ver-mapa">Ver en el mapa</a>
+            <p class="tarjeta-links"><a class="tarjeta-link" href="#mapa" data-tab="anegamiento" data-i18n="c.ver-mapa">Ver en el mapa</a></p>
           </div>
         </article>
 
@@ -171,8 +177,9 @@
           </div>
           <div class="tarjeta-cuerpo">
             <div class="nivel" id="dengue-nivel"></div>
-            <p data-i18n="c.dengue-texto">El calor y la lluvia ayudan a que el mosquito se reproduzca. Esto no significa que vaya a haber un brote, pero conviene prevenir desde ahora.</p>
-            <a class="tarjeta-link" href="https://www.argentina.gob.ar/salud/boletin-epidemiologico-nacional" rel="noopener" data-i18n="c.dengue-link">Casos actuales en el Boletín Epidemiológico</a>
+            <p id="dengue-texto"></p>
+            <p class="texto-secundario" data-i18n="c.dengue-texto">El calor y la lluvia ayudan a que el mosquito se reproduzca. Esto no significa que vaya a haber un brote, pero conviene prevenir desde ahora.</p>
+            <p class="tarjeta-links"><a class="tarjeta-link" href="#mapa" data-tab="dengue" data-i18n="c.ver-mapa">Ver en el mapa</a><a class="tarjeta-link" href="https://www.argentina.gob.ar/salud/boletin-epidemiologico-nacional" rel="noopener" data-i18n="c.dengue-link">Casos actuales en el Boletín Epidemiológico</a></p>
           </div>
         </article>
 
@@ -183,8 +190,9 @@
           </div>
           <div class="tarjeta-cuerpo">
             <div class="nivel" id="calor-nivel"></div>
-            <p data-i18n="c.calor-texto">Con El Niño las máximas no suelen subir, pero la humedad puede hacer que la sensación térmica sea alta y que las noches no refresquen.</p>
-            <a class="tarjeta-link" href="#prepararse" data-i18n="c.calor-link">Consejos para días de mucho calor</a>
+            <p id="calor-texto"></p>
+            <p class="texto-secundario" data-i18n="c.calor-texto">Con El Niño las máximas no suelen subir, pero la humedad puede hacer que la sensación térmica sea alta y que las noches no refresquen.</p>
+            <p class="tarjeta-links"><a class="tarjeta-link" href="#mapa" data-tab="calor" data-i18n="c.ver-mapa">Ver en el mapa</a><a class="tarjeta-link" href="#prepararse" data-i18n="c.calor-link">Consejos para días de mucho calor</a></p>
           </div>
         </article>
       </div>

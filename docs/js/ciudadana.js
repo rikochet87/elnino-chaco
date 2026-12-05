@@ -11,12 +11,49 @@
   let lugarPronostico = null, interaccion = 0;
   let datos, indice, mapa, actual, tabActiva = horizonte === "dias" ? "precipitacion" : "lluvia";
 
+  const tx = (es, en) => I.idioma === "es" ? es : en;
+
+  // Nivel con medidor de 5 pasos: el mismo formato en todas las tarjetas
   function nivelHTML(modulo, d, rotulo) {
     const m = S.MODULOS[modulo];
-    const c = m.clases[m.clase(d)];
+    const k = m.clase(d), c = m.clases[k];
     const oscuro = ["#9E3A1A", "#D4793A"].includes(c.color);
-    return `<span class="nivel-color" style="background:${c.color}"></span>` +
-      `<span class="nivel-texto"><small>${rotulo}</small><strong style="color:${oscuro ? "#7A2C13" : "#1B232C"}">${c.texto}</strong></span>`;
+    const extremos = modulo === "lluvia" ? [tx("Menos lluvia", "Less rain"), tx("Más lluvia", "More rain")] : [tx("Bajo", "Low"), tx("Alto", "High")];
+    const pasos = m.clases.map((cl, i) => `<i class="${i === k ? "actual" : ""}" style="background:${cl.color}"></i>`).join("");
+    return `<span class="nivel-texto"><small>${rotulo}</small><strong style="color:${oscuro ? "#7A2C13" : "#1B232C"}">${c.texto}</strong></span>` +
+      `<span class="medidor" role="img" aria-label="${tx(`Nivel ${k + 1} de ${m.clases.length}`, `Level ${k + 1} of ${m.clases.length}`)}">${pasos}</span>` +
+      `<span class="medidor-extremos" aria-hidden="true"><span>${extremos[0]}</span><span>${extremos[1]}</span></span>`;
+  }
+
+  const banda = (k) => (k >= 3 ? 2 : k === 2 ? 1 : 0);
+  const TEXTOS_NIVEL = {
+    dengue: [
+      () => tx("Las condiciones son menos favorables que en otras zonas, pero el mosquito puede aparecer igual.", "Conditions are less favorable than elsewhere, but the mosquito can still appear."),
+      () => tx("Condiciones intermedias para el mosquito. Conviene eliminar criaderos igual.", "Intermediate conditions for the mosquito. It is still worth removing breeding sites."),
+      () => tx("Este verano el clima favorece mucho al mosquito. Revisá tu casa y el patio cada semana.", "This summer's weather strongly favors the mosquito. Check your home and yard every week."),
+    ],
+    calor: [
+      () => tx("Menos calor húmedo que en otras zonas de la provincia.", "Less humid heat than other parts of the province."),
+      () => tx("Habrá días de calor húmedo, en niveles intermedios para la provincia.", "Expect some humid-heat days, at intermediate levels for the province."),
+      () => tx("Se esperan muchos días de calor húmedo y noches que no refrescan. Cuidá a personas mayores y bebés.", "Expect many humid-heat days and warm nights. Look after older people and babies."),
+    ],
+  };
+
+  // Lo que conviene vigilar: indicadores en los dos niveles más altos
+  function destacados(d, depto) {
+    $("verano-resumen-titulo").textContent = tx(`Lo más importante en ${depto} este verano`, `What matters most in ${depto} this summer`);
+    const M = S.MODULOS;
+    const items = [
+      ["lluvia", tx("Lluvia", "Rain"), tx("Limpiá canaletas y desagües antes de diciembre.", "Clear gutters and drains before December.")],
+      ["anegamiento", tx("Caminos rurales", "Rural roads"), tx("Tené reservas por si se corta el camino.", "Keep supplies in case roads are cut.")],
+      ["dengue", tx("Dengue", "Dengue"), tx("Vaciá y tapá todo lo que junte agua.", "Empty and cover anything that holds water.")],
+      ["calor", tx("Calor húmedo", "Humid heat"), tx("Tomá agua seguido y evitá el sol fuerte.", "Drink water often and avoid strong sun.")],
+    ].map(([mod, nombre, accion]) => ({ mod, nombre, accion, k: M[mod].clase(d), c: M[mod].clases[M[mod].clase(d)] }))
+      .filter((x) => x.k >= 3).sort((a, b) => b.k - a.k);
+    $("verano-destacados").innerHTML = items.length
+      ? items.map((x) => `<li><i style="background:${x.c.color}"></i><span><strong>${x.nombre}:</strong> ${x.c.texto.toLowerCase()}<small>${x.accion}</small></span></li>`).join("")
+      : `<li class="sin-destacados"><span>${tx("Ningún indicador está en niveles altos comparado con el resto de la provincia.", "No indicator is at high levels compared with the rest of the province.")}</span></li>`;
+    if (items.length) $("verano-destacados").insertAdjacentHTML("beforeend", `<li class="destacados-pie"><a href="#prepararse">${tx("Ver todos los consejos ↓", "See all tips ↓")}</a></li>`);
   }
 
   function textoCaminos(cat) {
@@ -39,11 +76,14 @@
 
     $("titulo-zona").textContent = T("zona.titulo", p.cabecera, p.nombre);
     rotularLugar(p.nombre);
-    $("linea-nino").innerHTML = T("zona.nino", S.pct(e.prob_nino), ` <span class="etiqueta-demo">${T("demo.dato")}</span>`);
+    $("linea-nino").innerHTML = T("zona.nino", S.pct(e.prob_nino), `<span class="etiqueta-demo">${T("demo.dato")}</span>`);
 
     // Lluvia
     const l = d.lluvia;
-    $("lluvia-titular").textContent = S.MODULOS.lluvia.clases[S.MODULOS.lluvia.clase(d)].texto;
+    $("lluvia-nivel").innerHTML = nivelHTML("lluvia", d, tx("Lluvia del verano", "Summer rainfall"));
+    const anomPron = typeof l.anom_pronostico_pct === "number" ? l.anom_pronostico_pct : null;
+    $("lluvia-cifra").hidden = anomPron === null;
+    if (anomPron !== null) $("lluvia-cifra").innerHTML = `<strong>${anomPron >= 0 ? "+" : "−"}${Math.abs(anomPron)} %</strong><span>${tx(`de lluvia respecto de lo normal (${l.normal_mm} mm)`, `rain compared with normal (${l.normal_mm} mm)`)}</span>`;
     const dosCat = l.prob_normal === null || l.prob_normal === undefined;
     const cats = dosCat
       ? [[T("lluvia.mas"), l.prob_superior], [T("lluvia.menos"), l.prob_inferior]]
@@ -68,14 +108,16 @@
     caja.innerHTML = cats.map(([t, v]) => `<div class="${v === mayor ? "destacado" : ""}">${t}<span>${S.pct(v)}</span></div>`).join("");
     caja.hidden = dosCat; // con dos categorías, los 51 puntos ya muestran la proporción
     const masMenos = (v) => T("lluvia.masmenos", v);
-    const pron = typeof l.anom_pronostico_pct === "number" ? T("lluvia.pron", masMenos(l.anom_pronostico_pct)) : "";
-    $("lluvia-texto").innerHTML = T("lluvia.texto", l.normal_mm, I.trimestreTexto(e), pron, masMenos(l.anom_nino_pct));
+    $("lluvia-texto").innerHTML = tx(`En los veranos con El Niño de años anteriores llovió en promedio <strong>${masMenos(l.anom_nino_pct)}</strong> que lo normal.`, `In past El Niño summers it rained <strong>${masMenos(l.anom_nino_pct)}</strong> than normal on average.`);
 
     // Caminos, dengue y calor
     $("caminos-nivel").innerHTML = nivelHTML("anegamiento", d, T("rot.caminos"));
     $("caminos-texto").textContent = textoCaminos(d.anegamiento.categoria);
     $("dengue-nivel").innerHTML = nivelHTML("dengue", d, T("rot.dengue"));
     $("calor-nivel").innerHTML = nivelHTML("calor", d, T("rot.calor"));
+    $("dengue-texto").textContent = TEXTOS_NIVEL.dengue[banda(S.MODULOS.dengue.clase(d))]();
+    $("calor-texto").textContent = TEXTOS_NIVEL.calor[banda(S.MODULOS.calor.clase(d))]();
+    destacados(d, p.nombre);
 
     // Agua observada
     const a = d.agua_obs;
