@@ -9,6 +9,9 @@ La web lo colorea con su propia paleta. Se guardan:
     - el último día disponible (llega con unos 2 días de atraso);
     - un cuadro por semana de los últimos 6 meses, para animar el movimiento del agua caliente.
 Los cuadros semanales caen siempre en lunes, así que cada día solo se descarga lo nuevo.
+El índice también trae la serie de Niño 3.4 de cada cuadro, para el gráfico de la página de inicio.
+El valor se calcula con la grilla original al descargar cada cuadro y se conserva entre corridas
+(`previos`); solo si falta se estima desde el PNG, que subestima los valores muy altos por el recorte a ±5 °C.
 """
 
 from datetime import date, timedelta
@@ -62,6 +65,12 @@ def nino34(grilla: np.ndarray) -> float:
     return round(float(np.nanmean(grilla[np.ix_(fi, co)])), 2)
 
 
+def de_gris(img: np.ndarray) -> np.ndarray:
+    """Inversa de `a_gris`: imagen uint8 (norte arriba) → grilla de anomalías (sur → norte)."""
+    g = img[::-1].astype(float)
+    return np.where(g == SIN_DATO, np.nan, g / 254 * (2 * RANGO) - RANGO)
+
+
 def fechas_semanales(ultima: date, semanas: int = SEMANAS) -> list[str]:
     """Lunes de las últimas `semanas` semanas hasta `ultima` (inclusive), de más viejo a más nuevo."""
     desfase = (ultima - LUNES_BASE).days % 7
@@ -112,27 +121,43 @@ def descargar(fuentes: dict, fecha: str | None = None) -> tuple[str, np.ndarray]
         return descargar_psl(fuentes["oisst_psl"], fecha)
 
 
-def actualizar(cfg: dict, carpeta, fuentes: dict) -> dict:
-    """Descarga lo que falta, borra cuadros viejos y devuelve el índice para la web."""
+def actualizar(cfg: dict, carpeta, fuentes: dict, previos: dict[str, float] | None = None) -> dict:
+    """Descarga lo que falta, borra cuadros viejos y devuelve el índice para la web.
+
+    `previos`: {fecha: niño 3.4} de la corrida anterior, para no perder los valores exactos.
+    """
     from PIL import Image
 
     carpeta.mkdir(parents=True, exist_ok=True)
+    exactos = dict(previos or {})
     ultima, grilla = descargar(fuentes)
     Image.fromarray(a_gris(grilla)).save(carpeta / f"{ultima}.png", optimize=True)
+    exactos[ultima] = nino34(grilla)
     semanales = fechas_semanales(date.fromisoformat(ultima))
     for f in semanales:
         if not (carpeta / f"{f}.png").exists():
             fecha_real, g = descargar(fuentes, f)
             Image.fromarray(a_gris(g)).save(carpeta / f"{f}.png", optimize=True)
+            exactos[f] = nino34(g)
             print(f"  cuadro {f} (dato del {fecha_real})")
+    # Cuadros guardados sin valor exacto (corridas anteriores a la serie): se vuelven a pedir una vez
+    for f in semanales:
+        if f not in exactos:
+            try:
+                exactos[f] = nino34(descargar(fuentes, f)[1])
+            except Exception as e:  # noqa: BLE001
+                print(f"  sin valor exacto para {f} ({e.__class__.__name__}); se estima desde el PNG")
     vigentes = set(semanales) | {ultima}
     for png in carpeta.glob("*.png"):
         if png.stem not in vigentes:
             png.unlink()
+    serie = [{"fecha": f, "nino34": exactos[f] if f in exactos else
+              nino34(de_gris(np.asarray(Image.open(carpeta / f"{f}.png"))))} for f in sorted(vigentes)]
     return {
         "fuente": "NOAA OISST v2.1 (preliminar), anomalía diaria respecto de 1991–2020",
         "ultimo": ultima,
         "nino34": nino34(grilla),
         "escala": {"min": -RANGO, "max": RANGO, "sin_dato": SIN_DATO, "resolucion_grados": 1},
         "cuadros": sorted(vigentes),
+        "serie": serie,
     }

@@ -78,3 +78,10 @@ def test_medias_meses_sep_feb():
     sf = atmosfera.medias_meses(da, [1995, 2000], atmosfera.SEP_FEB)
     assert sf["anio"].values.tolist() == [1995]  # 2000 no tiene enero y febrero
     assert float(sf.sel(anio=1995)) == (9 + 10 + 11 + 12 + 1 + 2) / 6
+
+
+def test_de_gris_invierte_a_gris():
+    g = np.array([[-4.0, 0.0, np.nan], [1.234, 3.69, 4.9]])
+    r = pacifico.de_gris(pacifico.a_gris(g))
+    assert np.isnan(r[0, 2])
+    assert np.allclose(np.nan_to_num(r), np.nan_to_num(g), atol=10 / 254 / 2 + 1e-9)

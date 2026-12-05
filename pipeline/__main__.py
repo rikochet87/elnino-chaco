@@ -160,9 +160,20 @@ def cmd_pacifico(cfg, args):
 
     publicacion = ruta(cfg, "publicacion")
     print("Temperatura del mar (NOAA OISST)…")
-    indice_web = pacifico.actualizar(cfg, publicacion / "pacifico", cfg["fuentes"])
+    try:
+        previos = {x["fecha"]: x["nino34"] for x in leer_json(publicacion / "pacifico.json").get("serie", [])}
+    except (FileNotFoundError, ValueError, KeyError):
+        previos = {}
+    indice_web = pacifico.actualizar(cfg, publicacion / "pacifico", cfg["fuentes"], previos)
     escribir_json(publicacion / "pacifico.json", indice_web)
     print(f"Último dato: {indice_web['ultimo']} · Niño 3.4: {indice_web['nino34']:+.2f} °C · {len(indice_web['cuadros'])} cuadros")
+    # El ONI sale una vez por mes; se revisa a diario para que el gráfico de inicio no quede atrasado
+    try:
+        serie = oni.parsear(oni.descargar(cfg["fuentes"]["oni"]))
+        escribir_json(publicacion / "oni.json", oni.para_web(serie))
+        print(f"ONI más reciente: {serie[-1]['temporada']} {serie[-1]['anio']} = {serie[-1]['anom']:+.2f} °C")
+    except Exception as e:  # noqa: BLE001
+        print(f"AVISO: no se pudo actualizar el ONI ({e}); queda el anterior")
 
 
 def cmd_atmosfera(cfg, args):

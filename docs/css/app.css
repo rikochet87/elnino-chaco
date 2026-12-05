@@ -436,3 +436,15 @@ body[data-horizonte="verano"] [data-horizonte="dias"] { display: none !important
   .explorador { height: 72vh; min-height: 480px; max-height: 620px; }
   .explorador-mapa { width: calc(100% - 48px); max-width: 980px; height: calc(100% - 48px); min-height: 0; margin: 24px auto; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
 }
+
+/* Serie semanal de Niño 3.4 sobre el gráfico del ONI */
+.oni-diario { fill: none; stroke: #F7B25C; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.diario-cursor { fill: #F7B25C; stroke: #13293F; stroke-width: 2; }
+.diario-pulso { fill: none; stroke: #F7B25C; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.diario-pulso.activo { animation: pulso 1.6s ease-out infinite; }
+.oni-leyenda text { fill: #C9D3DD; font-size: 12px; }
+.oni-diario-muestra { stroke: #F7B25C; stroke-width: 2.5; stroke-linecap: round; }
+.oni-actual-muestra { stroke: #F06B4B; stroke-width: 4; stroke-linecap: round; }
+.oni-repetir { margin-top: 6px; min-height: 40px; padding: 0 12px; border: 1px solid rgba(255,255,255,.3); border-radius: 6px; background: transparent; color: #DCE3EA; font: inherit; font-size: 13px; cursor: pointer; }
+.oni-repetir:hover { background: rgba(255,255,255,.08); color: #fff; }
+.oni-repetir:focus-visible { outline: 3px solid #4c92cf; outline-offset: 2px; }
