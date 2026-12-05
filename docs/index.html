@@ -39,10 +39,9 @@
     </a>
     <nav class="nav" aria-label="Principal" data-i18n-attr="aria-label:c.nav">
       <a href="#mapa" aria-current="page" data-i18n="c.nav-mapa">Mapa</a>
-        <a href="#resumen" data-i18n="c.nav-zona">Mi zona</a>
+      <a href="#resumen" id="nav-zona">Mi pronóstico</a>
       <a href="#prepararse" data-i18n="c.nav-prep">Consejos</a>
       <a href="#preguntas" data-i18n="c.nav-faq">Ayuda</a>
-      <a class="nav-datos" href="tecnica.html" data-i18n="ux.datos">Datos</a>
     </nav>
     <div class="cabecera-acciones">
       <a class="boton-claro" href="tecnica.html" data-i18n="c.vista-tecnica">Vista técnica</a>
@@ -70,7 +69,6 @@
               <input id="buscar" class="campo" type="search" placeholder="Ej.: Resistencia, Charata, Castelli" data-i18n-attr="placeholder:c.buscar-ph" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias">
               <ul id="sugerencias" class="sugerencias" role="listbox" hidden></ul>
             </div>
-            <button class="boton" type="submit" data-i18n="c.ver-zona">Ver mi zona</button>
             <button class="boton boton-sec" type="button" id="ubicacion">
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               <span data-i18n="c.ubicacion">Usar mi ubicación</span>
@@ -78,12 +76,11 @@
           </form>
           <details class="privacidad-ubicacion"><summary data-i18n="ux.privacidad">Tu ubicación se consulta con Open-Meteo</summary><p class="nota" data-i18n="c.ubicacion-privacidad">Al usar tu ubicación, se envían sus coordenadas a Open-Meteo para consultar el pronóstico. No se guardan ni se incluyen al compartir.</p></details>
           <p class="mensaje" id="mensaje" role="status" aria-live="polite"></p>
-      <p id="alcance-horizonte" class="alcance-horizonte" role="status"></p>
       <h2 class="explorador-sub" data-horizonte="verano" id="titulo-temas" data-i18n="c.que-ver">Qué ver en el mapa</h2>
       <div class="tabs temas" role="tablist" aria-labelledby="titulo-temas" id="tabs" data-horizonte="verano"></div>
     </div>
     <div class="explorador-mapa">
-      <div class="visor-cabecera"><div><p class="visor-sobre" id="visor-sobre">Próximos 7 días</p><h2 id="titulo-visor">Mapa de precipitación</h2></div><a class="enlace-ficha" href="#resumen" data-i18n="ux.ver-ficha">Ver mi ficha ↓</a></div>
+      <div class="visor-cabecera"><div><p class="visor-sobre" id="visor-sobre">Próximos 7 días</p><h2 id="titulo-visor">Mapa de precipitación</h2><p class="visor-lugar" id="visor-lugar" aria-live="polite"></p></div><a class="enlace-ficha" id="enlace-ficha" href="#resumen">Ver pronóstico de 7 días ↓</a></div>
       <div class="leyenda" id="leyenda"></div>
       <div class="mapa" id="mapa-contenedor" role="region" data-i18n-attr="aria-label:c.mapa-region" aria-label="Mapa de departamentos de Chaco. Tocá un departamento para ver su información."></div>
     </div>
@@ -95,12 +92,23 @@
       <div class="seccion-titulo" data-horizonte="verano">
         <h2 id="titulo-zona">Cargando…</h2>
         <span data-i18n-html="c.verano">Verano: <span class="js-trimestre">diciembre a febrero</span></span>
+        <button class="boton boton-sec boton-compartir" type="button" id="compartir" data-compartir data-i18n="c.compartir">Compartir la ficha de mi zona</button>
       </div>
       <article data-horizonte="dias" class="panel pronostico" aria-labelledby="pronostico-titulo">
-        <h2 id="pronostico-titulo">Lluvia y tormentas · próximos 7 días</h2>
-        <p id="pronostico-zona"></p>
-        <p id="pronostico-estado" role="status" aria-live="polite"></p>
-        <button type="button" class="boton boton-sec detalle-pronostico" id="alternar-escenarios" aria-expanded="false" aria-controls="pronostico-tabla">Ver escenarios y probabilidades por cantidad</button>
+        <div class="pronostico-cab">
+          <div>
+            <p class="pronostico-sobre" id="pronostico-titulo">Lluvia y tormentas · próximos 7 días</p>
+            <h2 id="pronostico-zona">Elegí una localidad</h2>
+          </div>
+          <button class="boton boton-sec boton-compartir" type="button" data-compartir data-pron-es="Compartir" data-pron-en="Share">Compartir</button>
+        </div>
+        <ul class="dias-tarjetas" id="pronostico-tarjetas" aria-label="Pronóstico por día. Elegí un día para verlo en el mapa."></ul>
+        <p class="pronostico-resumen" id="pronostico-resumen" aria-live="polite"></p>
+        <div class="pronostico-pie">
+          <p id="pronostico-estado" role="status" aria-live="polite"></p>
+          <button class="enlace-boton" type="button" id="pronostico-reintentar" data-pron-es="Actualizar" data-pron-en="Refresh">Actualizar</button>
+        </div>
+        <button type="button" class="boton boton-sec detalle-pronostico" id="alternar-escenarios" aria-expanded="false" aria-controls="pronostico-tabla">Ver tabla detallada y escenarios</button>
         <div class="pronostico-scroll">
           <table id="pronostico-tabla" hidden>
             <caption class="sr-only" data-pron-es="Pronóstico diario de lluvia y tormentas" data-pron-en="Daily rain and thunderstorm forecast">Pronóstico diario de lluvia y tormentas</caption>
@@ -126,7 +134,6 @@
         </details>
         <p class="nota" id="pronostico-nota"></p>
         <p class="nota"><a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> · <a href="https://www.smn.gob.ar/" rel="noopener">Servicio Meteorológico Nacional</a></p>
-        <button class="boton boton-sec" type="button" id="pronostico-reintentar" data-pron-es="Volver a consultar" data-pron-en="Check again">Volver a consultar</button>
       </article>
       <p class="linea-nino" data-horizonte="verano" id="linea-nino"></p>
 
@@ -248,7 +255,6 @@
             </ul>
           </div>
         </div>
-        <p style="margin:18px 0 0"><button class="boton" type="button" id="compartir" data-i18n="c.compartir">Compartir la ficha de mi zona</button></p>
       </div>
     </div>
   </section>

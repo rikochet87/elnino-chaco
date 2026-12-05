@@ -38,6 +38,7 @@
     if (mapa.mapa.getSource("punto-pronostico")) mapa.mapa.getSource("punto-pronostico").setData({type:"Feature",properties:{},geometry:{type:"Point",coordinates:lugarPronostico.centro}});
 
     $("titulo-zona").textContent = T("zona.titulo", p.cabecera, p.nombre);
+    rotularLugar(p.nombre);
     $("linea-nino").innerHTML = T("zona.nino", S.pct(e.prob_nino), ` <span class="etiqueta-demo">${T("demo.dato")}</span>`);
 
     // Lluvia
@@ -95,17 +96,28 @@
     else url.searchParams.delete("localidad");
     history.replaceState(null, "", url);
     if (desplazar) {
-      // desde el buscador o la ubicación: se muestra en el mapa, con su ficha emergente
+      // desde el buscador o la ubicación: en "próximos días" se va directo al pronóstico;
+      // en "verano", al mapa con su ficha emergente
       abrirEmergente(id);
-      $("mapa-contenedor").scrollIntoView({ behavior: "smooth", block: "center" });
+      if (horizonte === "dias") $("resumen").scrollIntoView({ behavior: "smooth", block: "start" });
+      else $("mapa-contenedor").scrollIntoView({ behavior: "smooth", block: "center" });
     }
+  }
+
+  // Indica sobre el mapa qué lugar se está mostrando
+  function rotularLugar(depto) {
+    const es = I.idioma === "es", lp = lugarPronostico;
+    if (!lp) return;
+    const lugar = horizonte === "dias" ? (lp.dispositivo ? (es ? "Tu ubicación" : "Your location") : lp.cabecera) + (depto ? ` · ${depto}` : "") : depto;
+    $("visor-lugar").innerHTML = `<span>${es ? "Mostrando" : "Showing"}:</span> <strong></strong>`;
+    $("visor-lugar").querySelector("strong").textContent = lugar;
   }
 
   // Ficha emergente del departamento, sobre el mapa
   let emergente = null;
   function htmlEmergente(id) {
     const p = datos.porId[id], d = datos.emision.departamentos[id];
-    if (tabActiva === "precipitacion") return `<div class="pop"><div class="pop-cab"><strong>${p.nombre}</strong></div><p>${window.PrecipitacionMapa.descripcion(lugarPronostico.centro)}</p><p>${I.idioma === "es" ? "Estimación regional; la ficha consulta las coordenadas elegidas." : "Regional estimate; the detail queries the selected coordinates."}</p><div class="pop-pie"><button type="button" data-ficha>${T("pop.ficha")}</button></div></div>`;
+    if (tabActiva === "precipitacion") return `<div class="pop"><div class="pop-cab"><strong>${lugarPronostico.dispositivo ? (I.idioma === "es" ? "Tu ubicación" : "Your location") : lugarPronostico.cabecera}</strong><span>${p.nombre}</span></div><p>${window.PrecipitacionMapa.descripcion(lugarPronostico.centro)}</p><div class="pop-pie"><button type="button" data-ficha>${I.idioma === "es" ? "Ver los 7 días ↓" : "See all 7 days ↓"}</button></div></div>`;
     const M = S.MODULOS;
     const fila = (modulo, rotulo, valor, extra) => {
       const m = M[modulo], c = m.clases[m.clase(d)];
@@ -252,6 +264,7 @@
         url.searchParams.delete("localidad");
         history.replaceState(null, "", url);
         $("mensaje").textContent = I.idioma === "es" ? "Pronóstico para tu ubicación. El mapa estacional cubre Chaco." : "Forecast for your location. The seasonal map covers Chaco.";
+        rotularLugar("");
       }
     }, () => {
       if (turno === interaccion) $("mensaje").textContent = T("ubic.error");
@@ -267,10 +280,11 @@
   }
 
   function armarCompartir() {
-    $("compartir").addEventListener("click", async () => {
+    document.querySelectorAll("[data-compartir]").forEach((boton) => boton.addEventListener("click", async () => {
       const p = datos.porId[actual], d = datos.emision.departamentos[actual];
       const url = location.href;
-      const texto = horizonte === "dias" ? (I.idioma === "es" ? "Pronóstico de lluvia y tormentas para los próximos 7 días en mi zona." : "Rain and thunderstorm forecast for the next 7 days in my area.") : T("compartir.texto", p.cabecera, p.nombre, I.trimestreTexto(datos.emision),
+      const lugar = lugarPronostico && !lugarPronostico.dispositivo ? lugarPronostico.cabecera : p.nombre;
+      const texto = horizonte === "dias" ? (I.idioma === "es" ? `Pronóstico de lluvia y tormentas para los próximos 7 días en ${lugar}.` : `Rain and thunderstorm forecast for the next 7 days in ${lugar}.`) : T("compartir.texto", p.cabecera, p.nombre, I.trimestreTexto(datos.emision),
         S.MODULOS.lluvia.clases[S.MODULOS.lluvia.clase(d)].texto.toLowerCase(),
         S.MODULOS.anegamiento.clases[d.anegamiento.categoria - 1].texto.toLowerCase()) + " " +
         T(datos.emision.demo ? "compartir.demo" : "compartir.real");
@@ -279,7 +293,7 @@
       } else {
         window.open("https://wa.me/?text=" + encodeURIComponent(texto + " " + url), "_blank", "noopener");
       }
-    });
+    }));
   }
 
   function cambiarHorizonte(nuevo, tab) {
@@ -298,10 +312,12 @@
     document.body.dataset.horizonte = horizonte;
     document.querySelectorAll("[data-horizonte-btn]").forEach(b => b.setAttribute("aria-pressed", b.dataset.horizonteBtn === horizonte));
     $("titulo-explorador").textContent = dias ? (es ? "¿Va a llover en tu localidad?" : "Will it rain in your town?") : (es ? "¿Qué se espera para este verano?" : "What is expected this summer?");
-    $("intro-horizonte").textContent = dias ? (es ? "Buscá una localidad o usá tu ubicación. Consultá cuánto puede llover y en qué días." : "Search for a town or use your location. See how much rain is expected and on which days.") : (es ? "Elegí un departamento para consultar las tendencias de lluvia, caminos, dengue y calor." : "Choose a department for December–February trends in rainfall, rural roads, dengue suitability and heat.");
+    $("intro-horizonte").textContent = dias ? (es ? "Pronóstico día por día para tu localidad. Buscala, usá tu ubicación o tocá el mapa." : "Day-by-day forecast for your town. Search for it, use your location or tap the map.") : (es ? "Tendencias para todo el verano (diciembre a febrero) por departamento: lluvia, caminos, dengue y calor. No dice qué día va a llover." : "Trends for the whole summer (December–February) by department: rain, roads, dengue and heat. It does not say which day it will rain.");
     $("visor-sobre").textContent = dias ? (es ? "Próximos 7 días · por localidad" : "Next 7 days · by town") : (es ? "Diciembre a febrero · por departamento" : "December–February · by department");
     $("titulo-visor").textContent = dias ? (es ? "Mapa de precipitación" : "Precipitation map") : (es ? "Tendencias del verano" : "Summer outlook");
-    $("alcance-horizonte").textContent = dias ? (es ? "Pronóstico local · 7 días. Elegí un día y una cantidad en el mapa para explorar la lluvia." : "Local forecast · 7 days. Choose a day and an amount on the map to explore rainfall.") : (es ? "Tendencia estacional · diciembre a febrero. No indica qué día lloverá. Agua observada muestra el mes pasado." : "Seasonal outlook · December–February. It does not predict which day it will rain. Observed water describes the past month.");
+    $("nav-zona").textContent = dias ? (es ? "Mi pronóstico" : "My forecast") : (es ? "Mi zona" : "My area");
+    $("enlace-ficha").textContent = dias ? (es ? "Ver pronóstico de 7 días ↓" : "See 7-day forecast ↓") : (es ? "Ver ficha del verano ↓" : "See summer summary ↓");
+    if (actual) rotularLugar(datos.porId[actual].nombre);
     document.querySelectorAll(".js-trimestre").forEach((n) => { n.textContent = I.trimestreTexto(e); });
     $("franja-emision").textContent = dias ? (es ? "Pronóstico local · próximos 7 días · hora argentina" : "Local forecast · next 7 days · Argentina time") : T("franja", S.mesLargo(e.emision + "-01"), S.mesLargo(e.proxima_emision + "-01"));
   }

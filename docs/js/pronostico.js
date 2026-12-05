@@ -79,8 +79,78 @@
     return texto("Sin clasificación", "Unclassified");
   }
 
+  const ICONOS = {
+    sol: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="#F2B233"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="#F2B233" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    nube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 10.5a3.8 3.8 0 0 1-.5 7.5z" fill="#C9D4DE"/></svg>',
+    lluvia: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 6.5a3.8 3.8 0 0 1-.5 7.5z" fill="#9FB3C6"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" stroke="#2C7FB8" stroke-width="2" stroke-linecap="round"/></svg>',
+    tormenta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 6.5a3.8 3.8 0 0 1-.5 7.5z" fill="#7D8FA3"/><path d="M12.5 12l-3 5h3l-1.5 5 4.5-7h-3l1.5-3z" fill="#E8A21A"/></svg>',
+    niebla: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M3 13h18M5 17h14" stroke="#9FB3C6" stroke-width="2" stroke-linecap="round"/></svg>'
+  };
+  function icono(codigo) {
+    if ([95, 96, 99].includes(codigo)) return ICONOS.tormenta;
+    if (codigo >= 51 && codigo <= 86) return ICONOS.lluvia;
+    if ([45, 48].includes(codigo)) return ICONOS.niebla;
+    if ([0, 1].includes(codigo)) return ICONOS.sol;
+    return ICONOS.nube;
+  }
+  const hoyAR = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+  let fechaMarcada = null;
+  function marcarDia(fecha) {
+    fechaMarcada = fecha;
+    const lista = document.getElementById("pronostico-tarjetas");
+    Array.from(lista.children || []).forEach((li) => {
+      const b = li.children && li.children[0];
+      if (b && b.setAttribute) b.setAttribute("aria-pressed", String(b.dataset.fecha === fecha));
+    });
+  }
+
+  function tarjetas(d, locale) {
+    const lista = document.getElementById("pronostico-tarjetas");
+    lista.replaceChildren();
+    const hoy = hoyAR(), manana = new Date(Date.parse(hoy + "T12:00:00-03:00") + 864e5).toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
+    for (let i = 0; i < d.time.length; i++) {
+      const fecha = d.time[i], codigo = d.weather_code[i], mm = d.precipitation_sum[i], prob = d.precipitation_probability_max[i];
+      const f = new Date(fecha + "T12:00:00-03:00");
+      const nombre = fecha === hoy ? texto("Hoy", "Today") : fecha === manana ? texto("Mañana", "Tomorrow")
+        : f.toLocaleDateString(locale, { weekday: "short", timeZone: "America/Argentina/Buenos_Aires" });
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "dia-tarjeta" + ([95, 96, 99].includes(codigo) ? " es-tormenta" : "") + (mm !== null && mm >= 20 ? " es-fuerte" : "");
+      b.dataset.fecha = fecha;
+      const mmTxt = mm === null ? "—" : `${mm.toLocaleString(locale, { maximumFractionDigits: mm < 10 ? 1 : 0 })} mm`;
+      const probTxt = prob === null ? "—" : `${prob} %`;
+      b.innerHTML = `<span class="dt-dia">${nombre}</span><span class="dt-fecha">${f.toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "America/Argentina/Buenos_Aires" })}</span>` +
+        `<span class="dt-icono">${icono(codigo)}</span><span class="dt-cond">${condicion(codigo)}</span>` +
+        `<span class="dt-mm">${mmTxt}</span>` +
+        `<span class="dt-prob"><span class="dt-barra"><i style="width:${prob ?? 0}%"></i></span><span>${probTxt}</span></span>`;
+      b.title = `${condicion(codigo)} · ${mmTxt} · ${texto("probabilidad", "probability")} ${probTxt}`;
+      if (b.addEventListener) b.addEventListener("click", () => {
+        marcarDia(fecha);
+        if (window.PrecipitacionMapa && window.PrecipitacionMapa.elegirFecha) window.PrecipitacionMapa.elegirFecha(fecha);
+      });
+      li.append(b);
+      lista.append(li);
+    }
+    if (fechaMarcada) marcarDia(fechaMarcada);
+    // resumen en una frase
+    let max = -1, iMax = -1, tormentas = 0;
+    d.time.forEach((_, i) => {
+      const v = d.precipitation_sum[i] ?? -1;
+      if (v > max) { max = v; iMax = i; }
+      if ([95, 96, 99].includes(d.weather_code[i])) tormentas++;
+    });
+    const diaMax = iMax >= 0 ? new Date(d.time[iMax] + "T12:00:00-03:00").toLocaleDateString(locale, es() ? { weekday: "long", day: "numeric", timeZone: "America/Argentina/Buenos_Aires" } : { weekday: "long", month: "short", day: "numeric", timeZone: "America/Argentina/Buenos_Aires" }) : "";
+    const resumen = max < 1
+      ? texto("No se espera lluvia importante en los próximos 7 días.", "No significant rain expected in the next 7 days.")
+      : texto(`El día más lluvioso sería el ${diaMax}, con unos ${Math.round(max)} mm.`, `The wettest day would be ${diaMax}, with about ${Math.round(max)} mm.`) +
+        (tormentas ? texto(` Hay tormentas previstas en ${tormentas} de 7 días.`, ` Thunderstorms are expected on ${tormentas} of 7 days.`) : "");
+    document.getElementById("pronostico-resumen").textContent = resumen;
+  }
+
   function dibujar(copia, guardado) {
     const d = copia.datos.daily, locale = window.I18N.locale();
+    tarjetas(d, locale);
     const tabla = document.getElementById("pronostico-dias");
     tabla.replaceChildren();
     for (let i = 0; i < d.time.length; i++) {
@@ -125,7 +195,7 @@
     } else document.getElementById("horas-detalle").hidden = true;
     document.getElementById("pronostico-estado").textContent =
       (guardado ? texto("Copia guardada; no se pudo actualizar. Puede estar desactualizada. ", "Saved copy; update failed. It may be outdated. ") : "") +
-      texto("Consultado: ", "Retrieved: ") + new Date(copia.consultado).toLocaleString(locale, { timeZone: "America/Argentina/Buenos_Aires" }) + texto(" (hora argentina).", " (Argentina time).");
+      texto("Actualizado: ", "Updated: ") + new Date(copia.consultado).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" }) + texto(" (hora argentina) · Open-Meteo", " (Argentina time) · Open-Meteo");
   }
 
   async function mostrar(id, propiedades, { forzar = false } = {}) {
@@ -133,12 +203,14 @@
     id = `${propiedades.centro[0].toFixed(4)},${propiedades.centro[1].toFixed(4)}`;
     if (propiedades.dispositivo) id = "dispositivo:" + id;
     document.getElementById("pronostico-titulo").textContent = texto("Lluvia y tormentas · próximos 7 días", "Rain and thunderstorms · next 7 days");
-    document.getElementById("pronostico-zona").textContent = (propiedades.dispositivo ? texto("Tu ubicación actual", "Your current location") : texto("Localidad: ", "Town: ") + propiedades.cabecera) + (propiedades.nombre ? " · " + propiedades.nombre : "");
+    document.getElementById("pronostico-zona").textContent = (propiedades.dispositivo ? texto("Tu ubicación actual", "Your current location") : propiedades.cabecera) + (propiedades.nombre ? " · " + propiedades.nombre : "");
     document.getElementById("pronostico-nota").textContent = texto(
       "Estimación para las coordenadas de la localidad o del dispositivo; puede variar en los alrededores. La probabilidad corresponde a precipitación, no a tormentas. Las tormentas se indican según el código meteorológico del modelo. No es una alerta oficial; consultá al SMN.",
       "Estimate for the town or device coordinates; conditions may vary nearby. Probability refers to precipitation, not thunderstorms. Thunderstorms follow the model’s weather code. This is not an official warning; consult SMN.");
     document.querySelectorAll("[data-pron-es]").forEach((n) => { n.textContent = es() ? n.dataset.pronEs : n.dataset.pronEn; });
     document.getElementById("pronostico-tabla").hidden = true;
+    document.getElementById("pronostico-tarjetas").replaceChildren();
+    document.getElementById("pronostico-resumen").textContent = "";
     document.getElementById("horas-detalle").hidden = true;
     document.getElementById("ensamble-estado").textContent = "";
     document.getElementById("pronostico-estado").textContent = texto("Consultando Open-Meteo…", "Loading Open-Meteo…");
@@ -157,7 +229,7 @@
   if (botonEscenarios && botonEscenarios.addEventListener) {
     const rotular = () => {
       const abierto = botonEscenarios.getAttribute("aria-expanded") === "true";
-      botonEscenarios.textContent = abierto ? texto("Ocultar escenarios detallados", "Hide detailed scenarios") : texto("Ver escenarios y probabilidades por cantidad", "Show scenarios and amount probabilities");
+      botonEscenarios.textContent = abierto ? texto("Ocultar tabla detallada", "Hide detailed table") : texto("Ver tabla detallada y escenarios", "Show detailed table and scenarios");
     };
     botonEscenarios.addEventListener("click", () => {
       const abierto = botonEscenarios.getAttribute("aria-expanded") !== "true";
@@ -168,5 +240,5 @@
     document.addEventListener("idioma", rotular);
     rotular();
   }
-  window.Pronostico = { mostrar, validar, condicion };
+  window.Pronostico = { mostrar, validar, condicion, marcarDia };
 })();

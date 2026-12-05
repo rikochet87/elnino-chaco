@@ -53,6 +53,8 @@ class NavegadorTest(unittest.TestCase):
                 self.assertFalse(page.locator('#linea-nino').is_visible())
                 self.assertFalse(page.locator('#tabs').is_visible())
                 page.wait_for_selector('#precipitacion-variable')
+                page.locator('.mas-opciones summary').click()
+                self.assertTrue(page.locator('#pronostico-tarjetas .dia-tarjeta').first.is_visible())
                 slider = page.locator('#precipitacion-umbral')
                 self.assertEqual(slider.get_attribute('step'),'5')
                 slider.press('ArrowRight')
