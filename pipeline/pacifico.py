@@ -151,8 +151,10 @@ def actualizar(cfg: dict, carpeta, fuentes: dict, previos: dict[str, float] | No
     for png in carpeta.glob("*.png"):
         if png.stem not in vigentes:
             png.unlink()
-    serie = [{"fecha": f, "nino34": exactos[f] if f in exactos else
-              nino34(de_gris(np.asarray(Image.open(carpeta / f"{f}.png"))))} for f in sorted(vigentes)]
+    # Los estimados desde el PNG quedan marcados para no tomarlos como exactos en la próxima corrida
+    serie = [{"fecha": f, "nino34": exactos[f]} if f in exactos else
+             {"fecha": f, "nino34": nino34(de_gris(np.asarray(Image.open(carpeta / f"{f}.png")))), "estimado": True}
+             for f in sorted(vigentes)]
     return {
         "fuente": "NOAA OISST v2.1 (preliminar), anomalía diaria respecto de 1991–2020",
         "ultimo": ultima,

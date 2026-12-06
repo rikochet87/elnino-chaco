@@ -161,7 +161,8 @@ def cmd_pacifico(cfg, args):
     publicacion = ruta(cfg, "publicacion")
     print("Temperatura del mar (NOAA OISST)…")
     try:
-        previos = {x["fecha"]: x["nino34"] for x in leer_json(publicacion / "pacifico.json").get("serie", [])}
+        previos = {x["fecha"]: x["nino34"] for x in leer_json(publicacion / "pacifico.json").get("serie", [])
+                   if not x.get("estimado")}
     except (FileNotFoundError, ValueError, KeyError):
         previos = {}
     indice_web = pacifico.actualizar(cfg, publicacion / "pacifico", cfg["fuentes"], previos)
