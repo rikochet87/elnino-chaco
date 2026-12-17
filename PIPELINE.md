@@ -10,6 +10,7 @@ El pipeline reemplaza la emisión de demostración por datos reales. Corre en tu
 | --- | --- | --- | --- |
 | `historico` | Una vez (y si cambia el método) | Veranos Niño desde 1982; lluvia normal y anomalía Niño; noches tropicales; días aptos para el mosquito; zonas bajas; pérdida de bosque; población | NOAA CPC (ONI), CHIRPS, ERA5-Land, MERIT Hydro (HAND), Hansen GFC, WorldPop |
 | `caminos` | Una vez (y cada tanto) | Km de caminos rurales por departamento | OpenStreetMap (Overpass) |
+| `ninos` | Una vez, y después de cada verano o cuando salga un dato nuevo | Estudio histórico de los Niños de 1982-83, 1997-98, 2015-16, 2023-24 y el actual para el Gran Resistencia: SPI y SPEI de 6, 12 y 24 meses, humedad del suelo, agua total de la cuenca y Paraná en Barranqueras. Mide desde qué estado arrancó cada Niño y qué impacto tuvo | CHIRPS, ERA5-Land, SMAP, GRACE, INA, NOAA CPC (ONI) |
 | `mensual` | Cada mes | Probabilidad de lluvia por encima de lo normal en el trimestre, agua observada del mes, índices y categorías; control de calidad; publicación | ECMWF SEAS5 vía Open-Meteo (sin cuenta), Sentinel-1, JRC Global Surface Water |
 
 Los archivos de trabajo quedan en `pipeline/datos/` (no se suben a GitHub).
@@ -118,6 +119,55 @@ La publicación se frena (y el resultado queda como `-rechazada.json` en `pipeli
 - **Dengue y calor:** por ahora la vulnerabilidad se reduce a la población (WorldPop 2020). Faltan NBI y población de 65 años o más (INDEC).
 - **Agua observada:** se usa el mes anterior a la emisión, con un umbral de Otsu sobre la mediana VV de Sentinel-1. Conviene revisar visualmente en QGIS los primeros meses.
 - **Pérdida de bosque:** se usa Hansen (2004–2023) por estar disponible en Earth Engine; MapBiomas Argentina es una alternativa local.
+
+## Estudio histórico de los Niños (`ninos`)
+
+Lo usa el panel de riesgo hídrico de Resistencia (repo `riesgo-hidrico-resistencia`,
+etapa 4 de su hoja de ruta). Corre en la PC con la cuenta de Earth Engine:
+
+```powershell
+python -m pipeline ninos            # todo: Earth Engine, INA y análisis (unos minutos)
+python -m pipeline ninos --sin-gee  # rehace solo el análisis con las series guardadas
+```
+
+Publica `docs/data/ninos_historicos.json`. La web la sirve en
+`https://rikochet87.github.io/elnino-chaco/data/ninos_historicos.json`.
+Las series quedan en `pipeline/datos/ninos_series.json` y
+`pipeline/datos/barranqueras_diaria.json`.
+
+**Regiones**
+
+- **Gran Resistencia**: un círculo de 30 km alrededor del centro. Mide la lluvia que anega la ciudad.
+- **Cuenca**: todo lo que drena a Barranqueras (Paraná y Paraguay, unos 2,27 millones de km²). Se arma con las subcuencas de HydroBASINS de nivel 4, siguiendo `NEXT_DOWN`. Mide lo que hace crecer el río.
+
+**Variables (mensuales, desde 1981)**
+
+| Variable | Cómo se calcula | Fuente |
+| --- | --- | --- |
+| SPI de 6, 12 y 24 meses | Gamma por mes del año, sobre 1991-2020 | CHIRPS diario |
+| SPEI de 6, 12 y 24 meses | Lluvia menos evapotranspiración de Hargreaves; log-logística por L-momentos, como el paquete SPEI de R | CHIRPS, y Tmín y Tmáx diarias de ERA5-Land |
+| Humedad del suelo, 0-100 cm | Anomalía estandarizada sobre 1991-2020 | ERA5-Land mensual |
+| Humedad de la zona de raíces | Anomalía sobre 2015-2025 (registro corto) | SMAP L4, desde 2015 |
+| Agua total almacenada | Anomalía en cm; solo la cuenca, porque un mascón mide unos 300 km | GRACE y GRACE-FO, mascones JPL, 2002 a sep-2024 |
+| Paraná en Barranqueras | Media y máxima del mes, y días sobre alerta (6,00 m) y evacuación (6,50 m) | INA, escala de Prefectura |
+
+Un mes que CHIRPS o ERA5-Land todavía no completaron queda sin dato.
+
+**Análisis**
+
+- **Mes 0** de cada Niño: el mes central del primer trimestre del episodio con ONI ≥ +0,5 °C. El de 2015-16, por ejemplo, empieza en SON 2014.
+- **Nombre** de cada Niño: el verano de su pico.
+- **Punto de partida**: los valores del mes 0.
+- **Impacto**: lo peor entre el mes 0 y el 15. Incluye la altura máxima del Paraná, los días sobre las cotas y los máximos de SPI-6, SPEI-6 y humedad del suelo.
+- **Trayectorias**: del mes −12 al +18.
+- **Niño actual**:
+  - Se compara con los pasados en el mismo mes relativo.
+  - Los pasados se ordenan por parecido de su punto de partida: SPI-12, SPEI-12 y humedad del suelo de las dos regiones, y la altura del río estandarizada.
+
+**Límites**
+
+- La evapotranspiración de la cuenca usa la temperatura media de toda la cuenca y la latitud de su centro. Es una aproximación, pero alcanza para un índice estandarizado.
+- SMAP y GRACE no cubren los Niños de 1982-83 y 1997-98.
 
 ## Datos de la página 3D (automáticos, en GitHub)
 

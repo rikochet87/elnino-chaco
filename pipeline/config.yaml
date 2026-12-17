@@ -82,5 +82,32 @@ indice:
   anom_lluvia_max_pct: 30        # anomalía histórica Niño que se toma como amenaza plena (escala fija)
   piso_normalizacion: 0.01
 
+ninos:
+  # Estudio histórico de los Niños para el Gran Resistencia (`python -m pipeline ninos`).
+  # Lo consume el panel de riesgo hídrico de Resistencia (repo riesgo-hidrico-resistencia).
+  eventos: [1982, 1997, 2015, 2023]   # verano del pico (1997 = 1997-98); el Niño en curso se agrega solo
+  desde: "1981-01"
+  referencia: [1991, 2020]             # período normal de SPI, SPEI y humedad del suelo
+  referencia_smap: [2015, 2025]        # SMAP empieza en 2015: anomalía sobre su propio registro
+  escalas: [6, 12, 24]                 # meses de SPI y SPEI
+  ventana: {antes: 12, despues: 18}    # meses alrededor del mes 0 en las trayectorias
+  impacto_meses: 15                    # lo peor entre el mes 0 y este mes
+  amgr: {lon: -58.98, lat: -27.46, radio_km: 30}
+  cuenca:
+    nivel_hybas: 4                     # HydroBASINS: todo lo que drena a este punto
+    punto: [-58.94, -27.48]            # Barranqueras
+    recuadro: [-70, -40, -40, -10]     # dónde buscar las subcuencas
+  escala_m: {amgr: 5566, cuenca: 27830}
+  fuentes:
+    chirps_diario: UCSB-CHG/CHIRPS/DAILY
+    era5_diario: ECMWF/ERA5_LAND/DAILY_AGGR
+    era5_mensual: ECMWF/ERA5_LAND/MONTHLY_AGGR
+    smap: NASA/SMAP/SPL4SMGP/008
+    grace: NASA/GRACE/MASS_GRIDS_V04/MASCON_CRI
+  ina_url: https://alerta.ina.gob.ar/a5/obs/puntual/series/{serie}/observaciones
+  ina_serie: 20                        # Barranqueras (escala de Prefectura)
+  cotas: {alerta: 6.0, evacuacion: 6.5}
+  publicacion: ninos_historicos.json
+
 control_calidad:
   saltos_maximos_categoria: 2    # aviso si un departamento cambia más de 2 clases en un mes

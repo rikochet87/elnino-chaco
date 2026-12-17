@@ -5,6 +5,7 @@
     python -m pipeline mensual --emision 2026-12 --prob-nino 0.62 --intensidad moderada
     python -m pipeline pacifico           # temperatura del mar del día (lo corre GitHub Actions)
     python -m pipeline atmosfera          # vientos y lluvia de los veranos Niño (GitHub Actions, a pedido)
+    python -m pipeline ninos              # estudio histórico de los Niños para el Gran Resistencia
 """
 
 import argparse
@@ -190,6 +191,18 @@ def cmd_atmosfera(cfg, args):
     print(f"{destino}: {destino.stat().st_size / 1024:.0f} KB, compuesto de {len(datos['anios_nino'])} veranos")
 
 
+def cmd_ninos(cfg, args):
+    from . import ninos
+
+    s = ninos.correr(cfg, sin_gee=args.sin_gee)
+    print(f"Niños estudiados: {', '.join(e['nombre'] + (' (en curso)' if e['en_curso'] else '') for e in s['eventos'])}")
+    a = s.get("actual")
+    if a:
+        print(f"Último mes con datos: {a['mes_ultimo_dato']} (mes {a['mes_relativo']} del Niño actual)")
+        print("Más parecidos por el punto de partida: " + ", ".join(f"{p['nombre']} ({p['distancia']})" for p in a["parecidos"]))
+    print(f"Listo: {ruta(cfg, 'publicacion', cfg['ninos']['publicacion'])}")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="python -m pipeline", description="Pipeline del El Niño Argentina")
     p.add_argument("--config", help="ruta a otro config.yaml")
@@ -206,10 +219,12 @@ def main(argv=None):
     m.add_argument("--borrador", action="store_true", help="no publica: deja el resultado en pipeline/datos")
     sub.add_parser("pacifico", help="temperatura del mar del día para la página 3D (NOAA OISST)")
     sub.add_parser("atmosfera", help="vientos y lluvia promedio de los veranos Niño (NCEP/NCAR y GPCP)")
+    n = sub.add_parser("ninos", help="estudio histórico de los Niños para el Gran Resistencia (Earth Engine + INA)")
+    n.add_argument("--sin-gee", action="store_true", help="rehace el análisis con las series guardadas")
     args = p.parse_args(argv)
     cfg = cargar_config(args.config)
     {"historico": cmd_historico, "capas": cmd_capas, "caminos": cmd_caminos, "mensual": cmd_mensual,
-     "pacifico": cmd_pacifico, "atmosfera": cmd_atmosfera}[args.comando](cfg, args)
+     "pacifico": cmd_pacifico, "atmosfera": cmd_atmosfera, "ninos": cmd_ninos}[args.comando](cfg, args)
 
 
 if __name__ == "__main__":
